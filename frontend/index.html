@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HEX Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #151825;
+    --surface2: #1e2235;
+    --border: #2a2f4a;
+    --p1: #4f9cff;
+    --p1-glow: rgba(79,156,255,.45);
+    --p2: #ff5f8a;
+    --p2-glow: rgba(255,95,138,.45);
+    --empty: #252a40;
+    --empty-h: #2e3450;
+    --text: #e2e6f3;
+    --muted: #6b7499;
+    --accent: #7c6fff;
+    --radius: 14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Header ───────────────────────────────────────────────── */
+  header {
+    width: 100%;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: -.02em;
+    background: linear-gradient(135deg, var(--p1) 0%, var(--accent) 50%, var(--p2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header span { color: var(--muted); font-size: .85rem; }
+
+  /* ── Layout ───────────────────────────────────────────────── */
+  .layout {
+    display: flex;
+    gap: 24px;
+    padding: 28px;
+    width: 100%;
+    max-width: 1200px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  /* ── Sidebar ──────────────────────────────────────────────── */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 240px;
+    flex: 0 0 240px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+  .card h2 {
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  label { display: block; font-size: .84rem; color: var(--muted); margin-bottom: 5px; margin-top: 10px; }
+  label:first-of-type { margin-top: 0; }
+
+  select, input[type=range] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: .88rem;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+  }
+  select:focus { border-color: var(--accent); }
+
+  input[type=range] {
+    padding: 4px 0;
+    border: none;
+    background: transparent;
+    accent-color: var(--accent);
+  }
+
+  .size-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .84rem;
+    color: var(--text);
+  }
+  #sizeVal {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 1.1rem;
+  }
+
+  /* ── Buttons ──────────────────────────────────────────────── */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 10px;
+    font-size: .9rem;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .2s, filter .2s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #5e5bff);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(124,111,255,.35);
+  }
+  .btn-primary:hover { filter: brightness(1.12); box-shadow: 0 6px 28px rgba(124,111,255,.5); }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    margin-top: 8px;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Status pill ──────────────────────────────────────────── */
+  .status-card {
+    padding: 14px 18px;
+  }
+  .turn-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: background .3s, box-shadow .3s;
+  }
+  .dot.p1 { background: var(--p1); box-shadow: 0 0 10px var(--p1-glow); }
+  .dot.p2 { background: var(--p2); box-shadow: 0 0 10px var(--p2-glow); }
+  .dot.none { background: var(--muted); }
+  .turn-text { font-size: .9rem; font-weight: 600; }
+
+  .winner-banner {
+    display: none;
+    background: linear-gradient(135deg, rgba(124,111,255,.15), rgba(79,156,255,.1));
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: .9rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--accent);
+  }
+  .winner-banner.show { display: block; }
+
+  /* ── Legend ───────────────────────────────────────────────── */
+  .legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; font-size: .83rem; }
+  .leg-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Move log ─────────────────────────────────────────────── */
+  .move-log {
+    max-height: 180px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .move-log::-webkit-scrollbar { width: 4px; }
+  .move-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  .move-entry {
+    font-size: .78rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .move-entry .me { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Board area ───────────────────────────────────────────── */
+  .board-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .edge-label {
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .edge-label.p1 { color: var(--p1); }
+  .edge-label.p2 { color: var(--p2); }
+
+  .board-wrap {
+    position: relative;
+    overflow: auto;
+    max-width: 100%;
+  }
+
+  #hexSvg {
+    display: block;
+    overflow: visible;
+  }
+
+  /* Hex cell styles */
+  .hex-cell {
+    cursor: pointer;
+    transition: filter .15s;
+  }
+  .hex-cell:hover .hex-bg { filter: brightness(1.5); }
+  .hex-cell.p1 .hex-bg { fill: var(--p1); filter: drop-shadow(0 0 6px var(--p1-glow)); }
+  .hex-cell.p2 .hex-bg { fill: var(--p2); filter: drop-shadow(0 0 6px var(--p2-glow)); }
+  .hex-cell.last-move .hex-bg { stroke: #fff; stroke-width: 1.5; }
+  .hex-cell.disabled { cursor: default; }
+
+  /* Thinking spinner */
+  .thinking {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-size: .84rem;
+    color: var(--muted);
+    padding: 6px 0;
+  }
+  .thinking.active { display: flex; }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Speed control for AI vs AI */
+  .speed-row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .speed-row label { margin: 0; flex-shrink: 0; }
+
+  .hex-cell.win-path .hex-bg {
+    stroke: #fff !important;
+    stroke-width: 2.5 !important;
+    animation: winpulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes winpulse {
+    from { filter: brightness(1.1); }
+    to   { filter: brightness(1.6) drop-shadow(0 0 12px #fff); }
+  }
+
+  #aiControls { display: none; }
+  #aiControls.show { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ HEX</h1>
+  <span>Hexagonal Strategy — even-r offset</span>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <!-- Setup card -->
+    <div class="card">
+      <h2>New Game</h2>
+
+      <label>Mode</label>
+      <select id="modeSelect">
+        <option value="hvai">Human vs AI</option>
+        <option value="aivai">AI vs AI</option>
+        <option value="svsr">SmartPlayer vs Ruben ⚔️</option>
+      </select>
+
+      <div id="humanSideRow">
+        <label>You play as</label>
+        <select id="humanSide">
+          <option value="1">Player 1 (Blue — Left↔Right)</option>
+          <option value="2">Player 2 (Pink — Top↕Bottom)</option>
+        </select>
+      </div>
+
+      <label>Board Size</label>
+      <div class="size-label">
+        <input type="range" id="sizeSlider" min="5" max="13" value="7" step="1"/>
+        <span id="sizeVal">7</span>
+      </div>
+
+      <br/>
+      <button class="btn btn-primary" id="startBtn">▶ Start Game</button>
+    </div>
+
+    <!-- AI vs AI speed -->
+    <div class="card" id="aiControls">
+      <h2>AI vs AI</h2>
+      <div class="speed-row">
+        <label>Delay (s)</label>
+        <input type="range" id="aiDelay" min="0.2" max="5" step="0.1" value="1"/>
+        <span id="aiDelayVal">1.0s</span>
+      </div>
+      <br/>
+      <button class="btn btn-secondary" id="pauseBtn">⏸ Pause</button>
+    </div>
+
+    <!-- Status -->
+    <div class="card status-card">
+      <h2>Status</h2>
+      <div class="turn-indicator">
+        <div class="dot none" id="turnDot"></div>
+        <span class="turn-text" id="turnText">Start a game</span>
+      </div>
+      <div class="thinking" id="thinkingRow">
+        <div class="spinner"></div>
+        <span>AI thinking…</span>
+      </div>
+      <div class="winner-banner" id="winnerBanner"></div>
+    </div>
+
+    <!-- Legend -->
+    <div class="card">
+      <h2>Legend</h2>
+      <div class="legend">
+        <div class="legend-row"><div class="leg-dot" style="background:var(--p1)"></div> Player 1 — Left ↔ Right</div>
+        <div class="legend-row"><div class="leg-dot" style="background:var(--p2)"></div> Player 2 — Top ↕ Bottom</div>
+        <div class="legend-row"><div class="leg-dot" style="background:var(--empty)"></div> Empty cell</div>
+      </div>
+    </div>
+
+    <!-- Move log -->
+    <div class="card">
+      <h2>Move Log</h2>
+      <div class="move-log" id="moveLog"><span style="color:var(--muted);font-size:.8rem">No moves yet.</span></div>
+    </div>
+
+  </aside>
+
+  <!-- Board -->
+  <div class="board-area">
+    <span class="edge-label p2">▲ Player 2 — Top</span>
+    <div class="board-wrap">
+      <svg id="hexSvg"></svg>
+    </div>
+    <span class="edge-label p2">▼ Player 2 — Bottom</span>
+    <div style="display:flex;gap:60px">
+      <span class="edge-label p1">◀ P1 Left</span>
+      <span class="edge-label p1">P1 Right ▶</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const HEX_R  = 26;      // circumradius
+const HEX_W  = Math.sqrt(3) * HEX_R;   // pointy-top width
+const HEX_H  = 2 * HEX_R;              // pointy-top height
+const H_VERT = HEX_H * 0.75;           // vertical step between rows
+const PAD    = 40;
+
+// ── State ──────────────────────────────────────────────────────────────────
+let gameState    = null;
+let aiPaused     = false;
+let aiIntervalId = null;
+
+// ── DOM refs ───────────────────────────────────────────────────────────────
+const svg        = document.getElementById('hexSvg');
+const modeSelect = document.getElementById('modeSelect');
+const humanSideRow = document.getElementById('humanSideRow');
+const humanSide  = document.getElementById('humanSide');
+const sizeSlider = document.getElementById('sizeSlider');
+const sizeVal    = document.getElementById('sizeVal');
+const startBtn   = document.getElementById('startBtn');
+const aiControls = document.getElementById('aiControls');
+const pauseBtn   = document.getElementById('pauseBtn');
+const aiDelay    = document.getElementById('aiDelay');
+const aiDelayVal = document.getElementById('aiDelayVal');
+const turnDot    = document.getElementById('turnDot');
+const turnText   = document.getElementById('turnText');
+const thinkingRow = document.getElementById('thinkingRow');
+const winnerBanner = document.getElementById('winnerBanner');
+const moveLog    = document.getElementById('moveLog');
+
+// ── UI helpers ─────────────────────────────────────────────────────────────
+modeSelect.addEventListener('change', () => {
+  const m = modeSelect.value;
+  humanSideRow.style.display = m === 'hvai' ? '' : 'none';
+  aiControls.classList.toggle('show', m === 'aivai' || m === 'svsr');
+  // Update card label
+  document.querySelector('#aiControls h2').textContent =
+    m === 'svsr' ? 'Smart vs Ruben ⚔️' : 'AI vs AI';
+});
+
+sizeSlider.addEventListener('input', () => { sizeVal.textContent = sizeSlider.value; });
+aiDelay.addEventListener('input', () => { aiDelayVal.textContent = parseFloat(aiDelay.value).toFixed(1) + 's'; });
+
+pauseBtn.addEventListener('click', () => {
+  aiPaused = !aiPaused;
+  pauseBtn.textContent = aiPaused ? '▶ Resume' : '⏸ Pause';
+  if (!aiPaused) scheduleAiMove();
+});
+
+startBtn.addEventListener('click', startGame);
+
+// ── Hex geometry ───────────────────────────────────────────────────────────
+// Even-r pointy-top: even rows are NOT shifted, odd rows shift right by HEX_W/2
+function hexCenter(row, col) {
+  // board.py even-r: the diagonal offset (+1 col) applies from EVEN rows,
+  // meaning even rows are the ones visually shifted right by half a hex.
+  // Odd rows are the baseline (no shift).
+  const x = PAD + col * HEX_W + (row % 2 === 0 ? HEX_W / 2 : 0);
+  const y = PAD + HEX_H / 2 + row * H_VERT;
+  return { x, y };
+}
+
+function hexPoints(cx, cy, r) {
+  const pts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI / 180 * (60 * i - 30);   // pointy-top
+    pts.push(`${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`);
+  }
+  return pts.join(' ');
+}
+
+// ── Draw board ─────────────────────────────────────────────────────────────
+function drawBoard(state) {
+  svg.innerHTML = '';
+  const n = state.size;
+  const isHvAI = state.mode === 'hvai';
+  const humanP = state.human_player;
+  const myTurn = isHvAI && state.current_player === humanP && !state.winner;
+  const lastMove = state.last_move;  // [r,c] or null
+
+  // SVG dimensions
+  const totalW = PAD * 2 + n * HEX_W + HEX_W / 2;
+  const totalH = PAD * 2 + HEX_H / 2 + (n - 1) * H_VERT + HEX_H / 2;
+  svg.setAttribute('width', totalW);
+  svg.setAttribute('height', totalH);
+  svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+
+  // Draw edge bands
+  drawEdgeBands(svg, n);
+
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const val = state.board[r][c];
+      const { x, y } = hexCenter(r, c);
+      const isLast = lastMove && lastMove[0] === r && lastMove[1] === c;
+      const clickable = myTurn && val === 0;
+
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.classList.add('hex-cell');
+      g.dataset.r = r;
+      g.dataset.c = c;
+      if (val === 1) g.classList.add('p1');
+      if (val === 2) g.classList.add('p2');
+      if (isLast)   g.classList.add('last-move');
+      if (!clickable) g.classList.add('disabled');
+
+      // Background polygon
+      const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      poly.setAttribute('points', hexPoints(x, y, HEX_R - 1.5));
+      poly.classList.add('hex-bg');
+      poly.style.fill = val === 0 ? 'var(--empty)' : (val === 1 ? 'var(--p1)' : 'var(--p2)');
+      poly.style.stroke = isLast ? '#fff' : (val === 0 ? 'rgba(255,255,255,.06)' : 'transparent');
+      poly.style.strokeWidth = isLast ? '2' : '1';
+      poly.style.transition = 'fill .25s';
+
+      if (val !== 0) {
+        poly.style.filter = val === 1
+          ? 'drop-shadow(0 0 7px rgba(79,156,255,.6))'
+          : 'drop-shadow(0 0 7px rgba(255,95,138,.6))';
+      }
+
+      g.appendChild(poly);
+
+      // Coordinate label (small, in empty cells)
+      if (val === 0) {
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', x);
+        txt.setAttribute('y', y + 4);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.style.fill = 'rgba(255,255,255,.18)';
+        txt.style.fontSize = '9px';
+        txt.style.fontFamily = 'Inter, sans-serif';
+        txt.style.userSelect = 'none';
+        txt.style.pointerEvents = 'none';
+        txt.textContent = `${r},${c}`;
+        g.appendChild(txt);
+      }
+
+      if (clickable) {
+        g.addEventListener('click', () => humanMove(r, c));
+        g.style.cursor = 'pointer';
+      }
+
+      svg.appendChild(g);
+    }
+  }
+}
+
+function drawEdgeBands(svgEl, n) {
+  // Left & Right for P1 (blue)
+  for (let r = 0; r < n; r++) {
+    const { x, y } = hexCenter(r, -0.7);
+    drawEdgeMark(svgEl, x, y, 'var(--p1)');
+    const { x: xr, y: yr } = hexCenter(r, n - 0.3);
+    drawEdgeMark(svgEl, xr, yr, 'var(--p1)');
+  }
+  // Top & Bottom for P2 (pink)
+  for (let c = 0; c < n; c++) {
+    const { x, y } = hexCenter(-0.55, c);
+    drawEdgeMark(svgEl, x, y, 'var(--p2)');
+    const { x: xb, y: yb } = hexCenter(n - 0.45, c);
+    drawEdgeMark(svgEl, xb, yb, 'var(--p2)');
+  }
+}
+
+function drawEdgeMark(svgEl, x, y, color) {
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('cx', x);
+  c.setAttribute('cy', y);
+  c.setAttribute('r', 5);
+  c.style.fill = color;
+  c.style.opacity = '0.55';
+  svgEl.appendChild(c);
+}
+
+// ── Status UI ──────────────────────────────────────────────────────────────
+function updateStatus(state) {
+  if (!state) return;
+  winnerBanner.classList.remove('show');
+  thinkingRow.classList.remove('active');
+
+  if (state.winner) {
+    const wc = state.winner === 1 ? 'var(--p1)' : 'var(--p2)';
+    turnDot.className = `dot p${state.winner}`;
+    turnText.textContent = `Player ${state.winner} wins! 🎉`;
+    winnerBanner.style.borderColor = wc;
+    winnerBanner.style.color = wc;
+    winnerBanner.textContent = `Player ${state.winner} wins!`;
+    winnerBanner.classList.add('show');
+    stopAiLoop();
+    // Highlight the winning path
+    highlightWinPath(state.winner);
+    return;
+  }
+
+  const cp = state.current_player;
+  turnDot.className = `dot p${cp}`;
+
+  // Show which AI is moving in auto modes
+  if (state.mode === 'svsr') {
+    const name = cp === 1 ? 'SmartPlayer' : 'Ruben';
+    turnText.textContent = `${name}'s turn (P${cp})`;
+  } else {
+    turnText.textContent = `Player ${cp}'s turn`;
+  }
+
+  if (state.mode === 'hvai' && cp !== state.human_player) {
+    thinkingRow.classList.add('active');
+  }
+}
+
+function updateMoveLog(state) {
+  const hist = state.move_history || [];
+  if (!hist.length) {
+    moveLog.innerHTML = '<span style="color:var(--muted);font-size:.8rem">No moves yet.</span>';
+    return;
+  }
+  const cols = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  moveLog.innerHTML = hist.map((m, i) => {
+    const col = m.player === 1 ? 'var(--p1)' : 'var(--p2)';
+    const coord = `${m.row + 1}${cols[m.col]}`;
+    return `<div class="move-entry">
+      <div class="me" style="background:${col}"></div>
+      <span style="color:var(--muted)">${i + 1}.</span>
+      <span>P${m.player} → ${coord}</span>
+    </div>`;
+  }).reverse().join('');
+  moveLog.scrollTop = 0;
+}
+
+// ── API calls ──────────────────────────────────────────────────────────────
+async function api(path, body = null) {
+  const opts = body !== undefined && body !== null
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { method: 'GET' };
+  const res = await fetch(path, opts);
+  return res.json();
+}
+
+async function startGame() {
+  stopAiLoop();
+  aiPaused = false;
+  pauseBtn.textContent = '⏸ Pause';
+
+  const size = parseInt(sizeSlider.value);
+  const mode = modeSelect.value;
+  const humanP = parseInt(humanSide.value);
+
+  const resp = await api('/api/new_game', { size, mode, human_player: humanP });
+  gameState = resp.state;
+  renderAll(gameState);
+
+  if (mode === 'aivai' || mode === 'svsr') {
+    scheduleAiMove();
+  } else if (mode === 'hvai' && humanP !== 1) {
+    // AI goes first
+    thinkingRow.classList.add('active');
+    await triggerAiMove();
+  }
+}
+
+async function humanMove(r, c) {
+  if (!gameState || gameState.winner) return;
+  thinkingRow.classList.add('active');
+  const resp = await api('/api/move', { row: r, col: c });
+  if (resp.error) { alert(resp.error); thinkingRow.classList.remove('active'); return; }
+  gameState = resp.state;
+  renderAll(gameState);
+}
+
+async function triggerAiMove() {
+  const resp = await api('/api/ai_move', {});
+  gameState = resp.state;
+  renderAll(gameState);
+  return gameState;
+}
+
+// ── AI vs AI loop ──────────────────────────────────────────────────────────
+function scheduleAiMove() {
+  stopAiLoop();
+  if (aiPaused) return;
+  const delay = parseFloat(aiDelay.value) * 1000;
+  aiIntervalId = setTimeout(async () => {
+    if (!gameState || gameState.winner || aiPaused) return;
+    thinkingRow.classList.add('active');
+    const st = await triggerAiMove();
+    if (!st.winner && !aiPaused) scheduleAiMove();
+  }, delay);
+}
+
+function stopAiLoop() {
+  if (aiIntervalId) { clearTimeout(aiIntervalId); aiIntervalId = null; }
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderAll(state) {
+  drawBoard(state);
+  updateStatus(state);
+  updateMoveLog(state);
+}
+
+// ── Win path highlight ─────────────────────────────────────────────────────
+async function highlightWinPath(winner) {
+  try {
+    const resp = await api('/api/winning_path', { player: winner });
+    const path = resp.path || [];
+    if (!path.length) return;
+    const pathSet = new Set(path.map(([r,c]) => `${r},${c}`));
+    // Re-iterate SVG cells and mark those in path
+    svg.querySelectorAll('.hex-cell').forEach(g => {
+      // Find the label text to extract coordinates
+      const txt = g.querySelector('text');
+      // For occupied cells there's no text; use data we stored
+      const r = parseInt(g.dataset.r);
+      const c = parseInt(g.dataset.c);
+      if (!isNaN(r) && pathSet.has(`${r},${c}`)) {
+        g.classList.add('win-path');
+      }
+    });
+  } catch(e) { /* non-critical */ }
+}
+
+// ── Restart button injected via JS so it's always current ─────────────────
+startBtn.addEventListener('dblclick', startGame);  // double-click also restarts
+</script>
+</body>
+</html>
